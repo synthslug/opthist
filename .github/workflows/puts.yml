@@ -1,4 +1,4 @@
-# Put-chain backfill (scripts/dolt_puts.py) — build 1.0 (2026-12-28). ~5.5-hour runs every 6 hours until 2019-2026 is filled,
+# Put-chain backfill (scripts/dolt_puts.py) — build 1.1 (2026-12-29). ~5.5-hour runs every 6 hours until 2019-2026 is filled,
 # then short daily top-ups. Public repo: Actions minutes are free.
 name: puts
 on:

@@ -1,7 +1,11 @@
 """
-DoltHub option chains (post-no-preference/options, public) — PUT slices for put-selling research — build 1.0 (2026-12-28).
+DoltHub option chains (post-no-preference/options, public) — PUT slices for put-selling research — build 1.1 (2026-12-29).
 
-For SPY, QQQ and IWM, every trading day since 2019-02: puts expiring 7-70 days out with delta between -0.60 and -0.02 (bid, ask,
+1.1: coverage probe (tools/out/probe.txt): the database has SPY chains only (no QQQ/IWM), on Mondays, Wednesdays and Fridays,
+     with 3-4 expiries (~2 weeks, ~1 month, ~2 months) and ~27 strikes each; little or nothing before mid-2019. So: SPY only,
+     Mon/Wed/Fri only (3x fewer, empty queries saved).
+
+For SPY (the only one of the three in the database), Mon/Wed/Fri since 2019-02: puts expiring 7-70 days out with delta between -0.60 and -0.02 (bid, ask,
 implied vol, Greeks). Enough to enter any 20-60 DTE / 5-50 delta put sale and mark it daily until expiry.
 DoltHub's public SQL API answers one day per query in ~30-60 s, so the backfill runs in long jobs. Resumable; time-boxed
 (DOLT_MINUTES). Output: data/puts_<SYMBOL>_<YYYY>.csv.gz, progress in data/_done.txt.
@@ -12,7 +16,7 @@ import pandas as pd, requests
 
 API = "https://www.dolthub.com/api/v1alpha1/post-no-preference/options/master"
 OUT = Path(__file__).resolve().parent.parent / "data"; OUT.mkdir(parents=True, exist_ok=True)
-SYMS = ["SPY", "QQQ", "IWM"]; BUDGET = float(os.environ.get("DOLT_MINUTES", "330")) * 60; T0 = time.time()
+SYMS = ["SPY"]; BUDGET = float(os.environ.get("DOLT_MINUTES", "330")) * 60; T0 = time.time()
 
 def q(sql):
     msg = ""
@@ -37,6 +41,7 @@ def flush(buf):
 def main():
     done_f = OUT / "_done.txt"; done = set(done_f.read_text().split()) if done_f.exists() else set()
     days = pd.bdate_range("2019-02-01", pd.Timestamp.now().normalize() - pd.Timedelta(days=1))
+    days = days[days.dayofweek.isin([0, 2, 4])]                       # 1.1: chains exist Mon/Wed/Fri only
     errs = 0; buf = {}; n = 0
     for d in days:
         if time.time() - T0 > BUDGET or errs > 40: break
